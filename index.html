@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mooveo SDK Docs</title>
+<meta name="description" content="Documentation of the Mooveo SDK, a Unity package that turns a projected wall into a play surface: calibration, device management, startup checks, player positions and publishing.">
+<meta name="author" content="Enzo Bossé">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mooveo SDK Docs">
+<meta property="og:description" content="Architecture, API and code samples of the Mooveo SDK for Unity.">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky table of contents on the left, one reading column on the right; diagrams sit on a dark "wall" panel like a projection surface. */
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --fg: #172029;
+  --muted: #5a6876;
+  --line: #dbe2e8;
+  --accent: #0d8f7f;
+  --accent-soft: #e0f3f0;
+  --code-bg: #121a22;
+  --code-fg: #dce6ee;
+  --wall: #161a22;
+  --warn: #9a6700;
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141a; --surface: #161d25; --fg: #e3eaf0; --muted: #93a2b1; --line: #26313c;
+  --accent: #3cc9b4; --accent-soft: #123430; --code-bg: #0a0f14; --code-fg: #dce6ee; --wall: #10141b; --warn: #e3b341;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #161d25; --fg: #e3eaf0; --muted: #93a2b1; --line: #26313c;
+  --accent: #3cc9b4; --accent-soft: #123430; --code-bg: #0a0f14; --code-fg: #dce6ee; --wall: #10141b; --warn: #e3b341;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 var(--font-body); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 48px; max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; max-height: calc(100vh - 48px); overflow: auto; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.brand img { width: 36px; height: 36px; border-radius: 8px; }
+.brand b { font: 600 17px/1.2 var(--font-display); }
+.brand span { display: block; font: 12px/1.3 var(--font-mono); color: var(--muted); }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.toc a:hover { color: var(--fg); background: var(--accent-soft); }
+.toc .grp { font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 16px 10px 6px; }
+
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-bottom: 32px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: .06em; color: var(--accent); text-transform: uppercase; }
+h1 { font: 700 clamp(32px, 5vw, 46px)/1.1 var(--font-display); margin: 12px 0 16px; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 600 26px/1.25 var(--font-display); margin: 56px 0 12px; text-wrap: balance; scroll-margin-top: 24px; }
+h3 { font: 600 17px/1.3 var(--font-display); margin: 28px 0 8px; }
+p, li { max-width: 68ch; }
+.lead { font-size: 18px; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.facts span { font: 13px/1 var(--font-mono); padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+
+code { font: 0.9em var(--font-mono); background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+pre { position: relative; background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 18px 20px; overflow-x: auto; font: 13.5px/1.6 var(--font-mono); margin: 16px 0; }
+pre code { background: none; padding: 0; font: inherit; color: inherit; }
+pre .c { color: #7f909f; } pre .k { color: #7cc7ff; } pre .t { color: #5fe0c8; } pre .s { color: #f2c27b; }
+.copy { position: absolute; top: 8px; right: 8px; font: 12px var(--font-body); color: var(--code-fg); background: #ffffff14; border: 1px solid #ffffff22; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+.copy:hover { background: #ffffff26; }
+
+figure { margin: 20px 0 8px; }
+figure .wall { background: var(--wall); border-radius: 12px; padding: 10px; overflow-x: auto; }
+figure img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 6px; }
+figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.tablewrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+
+.note { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
+.note strong { color: var(--warn); }
+.steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+.steps li::before { content: counter(s); font: 600 13px/28px var(--font-mono); text-align: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.ver { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 16px; }
+.ver b { font: 600 14px/1.65 var(--font-mono); color: var(--accent); }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 24px 64px; }
+  nav.toc { position: static; max-height: none; }
+  .toc ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .toc .grp { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="toc" aria-label="Contents">
+    <div class="brand"><img src="img/icon.png" alt=""><div><b>Mooveo SDK</b><span>com.bl0bli.mooveo · 1.4.0</span></div></div>
+    <ol>
+      <li class="grp">Start</li>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#install">Installation</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#quickstart">Quick start</a></li>
+      <li class="grp">Modules</li>
+      <li><a href="#calibration">Calibration &amp; play area</a></li>
+      <li><a href="#checks">Startup checks &amp; repairs</a></li>
+      <li><a href="#hardware">Hardware profiles</a></li>
+      <li><a href="#positions">Player positions</a></li>
+      <li><a href="#hooks">Game hooks</a></li>
+      <li class="grp">Tooling</li>
+      <li><a href="#editor">Editor tools</a></li>
+      <li><a href="#publishing">Publishing a game</a></li>
+      <li><a href="#changelog">Version history</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero" id="overview">
+      <div class="eyebrow">Unity package · Tracking for interactive walls</div>
+      <h1>Mooveo SDK</h1>
+      <p class="lead">Mooveo turns a projected wall into a play surface. Players hold a SteamVR controller or tracker, aim at the wall, and the SDK tells your game where they are pointing. Device detection, calibration, startup diagnostics and publishing come with the package, so a new game only writes its gameplay.</p>
+      <div class="facts"><span>Unity 6000.0+</span><span>SteamVR / OpenXR</span><span>Vive Trackers · PICO 4 Enterprise</span><span>Multiplayer</span><span>UI Toolkit</span></div>
+    </header>
+
+    <p>The SDK is shared by every game in the Mooveo catalogue (Mooveo Rafting, GraffWall and others). Each game installs it as a UPM package and inherits the same calibration, the same operator screens and the same way of reading players' controllers. A fix in the SDK reaches every game with a version bump.</p>
+
+    <h2 id="install">Installation</h2>
+    <p>Add the package from its git URL, pinned to a release tag. In Unity: <em>Window › Package Manager › + › Add package from git URL</em>.</p>
+<pre><code>https://github.com/TKorpXR/MooveoPlugin.git?path=Assets/Mooveo#v1.4.0</code></pre>
+    <p>Or in <code>Packages/manifest.json</code>:</p>
+<pre><code>{
+  <span class="s">"dependencies"</span>: {
+    <span class="s">"com.bl0bli.mooveo"</span>: <span class="s">"https://github.com/TKorpXR/MooveoPlugin.git?path=Assets/Mooveo#v1.4.0"</span>
+  }
+}</code></pre>
+    <p>The package pulls Input System, XR Management, XR Interaction Toolkit, OpenXR, TextMeshPro and Newtonsoft JSON. After import, run <em>Window › Mooveo › Check Dependencies</em> to confirm everything resolved, then pick the hardware in <em>Mooveo › Matériel…</em>.</p>
+
+    <h2 id="architecture">Architecture</h2>
+    <p>The SDK sits between SteamVR and your game. Everything hardware-specific stays below the line; your game sees players, buttons and points on the wall.</p>
+    <figure>
+      <div class="wall"><img src="img/10_schema_integration.png" alt="Layers: hardware and hardware profiles, then MooveoDeviceManager, InputReader and MooveoPlayArea, then DefaultController, then the game and its menus." width="1800" height="1020" loading="lazy"></div>
+      <figcaption>From the tracker to your game: each layer only talks to the one directly above it.</figcaption>
+    </figure>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Piece</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td><code>HardwareProfiles</code></td><td>Which hardware this build targets (Vive Trackers or PICO 4 Enterprise), the SteamVR settings it needs and which devices are accepted.</td></tr>
+        <tr><td><code>MooveoDeviceManager</code></td><td>Watches the Input System, spawns one controller per accepted device, raises <code>OnPlayerSpawned</code> / <code>OnPlayerRemoved</code>.</td></tr>
+        <tr><td><code>InputReader</code></td><td>Reads trigger, A, B, thumbstick and tracking state of one device and turns them into C# events.</td></tr>
+        <tr><td><code>DefaultController</code></td><td>The player object. Override its <code>Handle*</code> methods to give buttons a meaning.</td></tr>
+        <tr><td><code>MooveoPlayArea</code></td><td>The calibrated wall: projects a controller's ray to a 0..1 point on the screen.</td></tr>
+        <tr><td><code>SystemCheckRunner</code></td><td>Runs startup checks, shows the operator what is wrong and offers repairs.</td></tr>
+        <tr><td><code>MooveoGameHooks</code></td><td>Static extension points where the game plugs its own UI into SDK popups, toasts and cursors.</td></tr>
+      </tbody>
+    </table></div>
+    <figure>
+      <div class="wall"><img src="img/00_sdk_architecture.png" alt="Package layout of the Mooveo SDK: runtime modules and editor tools." loading="lazy"></div>
+      <figcaption>Package layout: runtime modules and the editor tools that ship with them.</figcaption>
+    </figure>
+
+    <h2 id="quickstart">Quick start</h2>
+    <ol class="steps">
+      <li><div>Drop a <code>MooveoDeviceManager</code> in your first scene and assign your controller prefab.</div></li>
+      <li><div>Write the controller: subclass <code>DefaultController</code> and override the buttons you use.</div></li>
+      <li><div>Load the venue's calibration with <code>MooveoPlayArea.LoadSaved()</code> and project rays onto the wall.</div></li>
+    </ol>
+<pre><code><span class="k">public class</span> <span class="t">Blaster</span> : <span class="t">DefaultController</span>
+{
+    [<span class="t">SerializeField</span>] <span class="t">MooveoPlayArea</span> wall;
+    [<span class="t">SerializeField</span>] <span class="t">RectTransform</span> cursor;
+
+    <span class="k">public override void</span> HandleTriggerPressed()
+    {
+        <span class="k">base</span>.HandleTriggerPressed();
+        <span class="k">if</span> (wall.TryProjectRay(transform.position, transform.forward, <span class="k">out</span> <span class="t">Vector2</span> vp))
+            Fire(vp);                     <span class="c">// vp is 0..1: (0,0) bottom left, (1,1) top right</span>
+    }
+
+    <span class="k">public override void</span> HandleIsTracked(<span class="k">bool</span> isTracked)
+    {
+        <span class="k">base</span>.HandleIsTracked(isTracked);
+        cursor.gameObject.SetActive(isTracked);
+    }
+}</code></pre>
+<pre><code><span class="c">// Game manager: react to players joining and leaving</span>
+<span class="t">MooveoDeviceManager</span>.Instance.OnPlayerSpawned += p =&gt; scoreboard.Add(p);
+<span class="t">MooveoDeviceManager</span>.Instance.OnPlayerRemoved += p =&gt; scoreboard.Remove(p);
+<span class="t">MooveoDeviceManager</span>.Instance.ScanAndSpawn();   <span class="c">// pick up devices already connected</span></code></pre>
+    <p>Other overridable inputs: <code>HandleTrigger(float)</code>, <code>HandleTriggerReleased()</code>, <code>HandleAPressed()</code> / <code>HandleAReleased()</code>, <code>HandleBPressed()</code> / <code>HandleBReleased()</code>, <code>HandleThumb()</code>, <code>HandleScroll(Vector2)</code>, <code>HandleDeviceConnected(bool)</code>.</p>
+
+    <h2 id="calibration">Calibration &amp; play area</h2>
+    <p>An operator calibrates each venue once. The result is saved on the machine, and every game loads it at startup, so players never see a calibration step.</p>
+    <figure>
+      <div class="wall"><img src="img/11_schema_calibration.png" alt="Calibration steps: 3 points, refine to 9 points, validate, compute play area, save. Games then call LoadSaved and TryProjectRay." width="1800" height="820" loading="lazy"></div>
+      <figcaption>Three points, refined to nine, validated, then saved for every game on that machine.</figcaption>
+    </figure>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Member</th><th>What it gives you</th></tr></thead>
+      <tbody>
+        <tr><td><code>bool LoadSaved()</code></td><td>Loads the saved calibration. False if there is none or it cannot be used.</td></tr>
+        <tr><td><code>bool TryProjectRay(origin, dir, out Vector2 vp)</code></td><td>Where a ray hits the wall, normalised. Values outside 0..1 mean beside the screen.</td></tr>
+        <tr><td><code>HasPlayArea</code></td><td>True once a valid calibration is loaded.</td></tr>
+        <tr><td><code>PlayAreaCenter</code>, <code>PlayAreaWidth</code>, <code>PlayAreaHeight</code></td><td>The wall in tracking space, in metres.</td></tr>
+        <tr><td><code>PlayAreaForward</code>, <code>PlayAreaRight</code>, <code>PlayAreaRotation</code></td><td>The wall's orientation, for placing 3D content in front of it.</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>MooveoPlayArea</code> is the side-effect-free version for menus and games that only aim at the screen. The full <code>CalibrationManager</code> also moves the camera and applies the calibration to the scene.</p>
+
+    <h2 id="checks">Startup checks &amp; repairs</h2>
+    <p>Venues are run by staff, not developers. Before a session starts, the SDK checks devices, calibration, hardware profile and the third-party software the game declares. Every failure comes with a sentence the operator understands and, when possible, a <em>Resolve</em> button.</p>
+    <figure>
+      <div class="wall"><img src="img/12_schema_verifications.png" alt="SystemCheckRunner discovers ISystemCheck classes, each reports a CheckResult, the operator UI shows it and may run an ICheckRepair, which re-runs the check." width="1800" height="900" loading="lazy"></div>
+      <figcaption>A repair never decides it succeeded: the runner re-checks after every attempt.</figcaption>
+    </figure>
+    <figure>
+      <div class="wall"><img src="img/01_sdk_verifications_demarrage.jpg" alt="System status screen listing checks grouped by category with OK, warning and error states." loading="lazy"></div>
+      <figcaption>The operator screen the checks feed.</figcaption>
+    </figure>
+    <h3>Add a check</h3>
+    <p>Adding a check means adding a class. Nothing lists them: the runner discovers every <code>ISystemCheck</code>. Most checks are synchronous and derive from <code>SyncSystemCheck</code>.</p>
+<pre><code><span class="k">public class</span> <span class="t">PrinterPaperCheck</span> : <span class="t">SyncSystemCheck</span>
+{
+    <span class="k">public override string</span> Category =&gt; <span class="s">"Printing"</span>;
+    <span class="k">public override string</span> Name     =&gt; <span class="s">"Paper loaded"</span>;
+    <span class="k">public override</span> <span class="t">CheckScope</span> Scope =&gt; <span class="t">CheckScope</span>.Game;
+
+    <span class="k">protected override</span> <span class="t">CheckResult</span> Evaluate() =&gt;
+        Printer.HasPaper
+            ? <span class="t">CheckResult</span>.Ok()
+            : <span class="t">CheckResult</span>.Warning(<span class="s">"The printer is out of paper."</span>, <span class="s">"Load 4x6 paper."</span>)
+                         .With(<span class="k">new</span> <span class="t">OpenPrinterTrayRepair</span>());
+}</code></pre>
+    <h3>Add a repair</h3>
+<pre><code><span class="k">public class</span> <span class="t">OpenPrinterTrayRepair</span> : <span class="t">ICheckRepair</span>
+{
+    <span class="k">public string</span> Label =&gt; <span class="s">"Open the paper tray"</span>;
+    <span class="k">public bool</span> Unattended =&gt; <span class="k">true</span>;     <span class="c">// runs without asking anything</span>
+
+    <span class="k">public</span> <span class="t">IEnumerator</span> Attempt(<span class="t">RepairContext</span> ctx)
+    {
+        Printer.OpenTray();
+        <span class="k">yield return new</span> <span class="t">WaitForSeconds</span>(<span class="s">2f</span>);
+    }   <span class="c">// the runner re-runs the check to decide</span>
+}</code></pre>
+    <p>Rules the API enforces: <code>Run</code> must report exactly once (silence counts as a timeout, not a success), and a repair never opens a window itself. Dialogs go through <code>RepairContext</code>, so the same repair works from the status screen and from the calibration screen.</p>
+    <p>Checks for third-party software are opt-in. A game declares what it uses before the first scene loads:</p>
+<pre><code>[<span class="t">RuntimeInitializeOnLoadMethod</span>(<span class="t">RuntimeInitializeLoadType</span>.BeforeSceneLoad)]
+<span class="k">static void</span> DeclareSoftware() =&gt;
+    <span class="t">MooveoSoftwareChecks</span>.Enable(<span class="t">MooveoSoftware</span>.SteamVR | <span class="t">MooveoSoftware</span>.EosUtility);</code></pre>
+
+    <h2 id="hardware">Hardware profiles</h2>
+    <p>One build targets one kind of hardware. <code>HardwareProfiles.Current</code> is either <code>Vive</code> (Vive Trackers through SteamVR) or <code>Pico</code> (PICO 4 Enterprise controllers). The profile decides which devices the device manager accepts, how SteamVR is configured and which 3D model shows each device.</p>
+    <div class="pair">
+      <figure><div class="wall"><img src="img/03_sdk_popup_materiel.jpg" alt="Hardware selection popup offering Vive Trackers or PICO 4 Enterprise." loading="lazy"></div><figcaption>First launch on a machine: the operator picks the hardware.</figcaption></figure>
+      <div>
+<pre><code><span class="k">if</span> (<span class="t">HardwareProfiles</span>.Current == <span class="t">HardwareProfiles</span>.Pico)
+    hint.text = <span class="s">"Hold the controller like a torch"</span>;
+
+<span class="t">HardwareProfiles</span>.Changed += profile =&gt;
+    RebuildDeviceModels(profile);</code></pre>
+        <p>In the editor, <em>Mooveo › Matériel…</em> sets the profile, and a build hook bakes it into the player so the venue machine starts with the right one.</p>
+      </div>
+    </div>
+
+    <h2 id="positions">Player positions</h2>
+    <p>Added in 1.4.0 from Mooveo Rafting. Before a round, each player stands where they want to play, holds the controller still and pulls the trigger. The SDK locks the position, refuses it if the device was moving, and sorts players from left to right so lanes can be assigned.</p>
+    <figure>
+      <div class="wall"><img src="img/13_schema_positions.png" alt="Positioning: pointer sources feed a PositionSession of participants, each with a PositionCapture that can be free, refused or locked; LateralOrdering sorts them; PlayAreaPreview shows them in 3D." width="1800" height="860" loading="lazy"></div>
+      <figcaption>Namespace <code>Mooveo.Positioning</code>, its own assembly, covered by 21 tests.</figcaption>
+    </figure>
+    <div class="pair">
+      <figure><div class="wall"><img src="img/06_sdk_positions_anime.gif" alt="Animated preview: players lock their positions one after another." loading="lazy"></div><figcaption>Players locking in, one after another.</figcaption></figure>
+      <figure><div class="wall"><img src="img/05_sdk_positions_apercu3d.jpg" alt="3D preview of controllers in front of the wall with rays and floor rings." loading="lazy"></div><figcaption><code>PlayAreaPreview</code>: each device at its real pose, with its ray and hit point.</figcaption></figure>
+    </div>
+<pre><code><span class="k">using</span> Mooveo.Positioning;
+
+<span class="k">var</span> flow = <span class="t">PositionFlow</span>.Create(canvasRoot);           <span class="c">// ready-made screen, works while paused</span>
+<span class="k">var</span> session = flow.Open(space);                         <span class="c">// space: PlayAreaSpace of the calibrated wall</span>
+
+<span class="k">foreach</span> (<span class="k">var</span> player <span class="k">in</span> players)
+    session.Add(player.Id, player.Name, player.Color, <span class="k">new</span> <span class="t">TrackedPointerSource</span>(player.Pose));
+
+flow.StateChanged += (participant, state) =&gt; { <span class="c">/* Free, Refused or Locked */</span> };
+
+<span class="c">// When everyone is locked:</span>
+<span class="k">var</span> lanes = session.Snapshots();                         <span class="c">// Lateral = position along the wall</span>
+flow.Close();</code></pre>
+    <p>Any input can drive a participant through <code>IPointerSource</code> (<code>TryGetPose</code> plus a <code>TriggerPressed</code> event). The package ships tracked, delegate and simulated sources, so the screen can be tested with the mouse.</p>
+
+    <h2 id="hooks">Game hooks</h2>
+    <p><code>MooveoGameHooks</code> is a static class of extension points. The SDK draws its popups, toasts and cursors through it, so each game decides where they appear and how they look.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Hook</th><th>Use it to</th></tr></thead>
+      <tbody>
+        <tr><td><code>PopupHost</code>, <code>ToastHost</code></td><td>Give the SDK the UI Toolkit element to draw into.</td></tr>
+        <tr><td><code>BeforePopup</code>, <code>AfterPopup</code>, <code>PopupClosed</code></td><td>Pause the game or restyle a popup while it is open.</td></tr>
+        <tr><td><code>ShowGuide(id, message)</code>, <code>ShowToast(title, message, kind)</code></td><td>Show SDK guides and notifications from game code.</td></tr>
+        <tr><td><code>ScreenCursors</code></td><td>Register the game's own cursors so SDK panels can be pointed at with the controllers.</td></tr>
+        <tr><td><code>ExternalModals</code></td><td>Tell the SDK about game dialogs so controller input closes or confirms them.</td></tr>
+        <tr><td><code>WallTransform</code>, <code>MousePlayerID</code></td><td>Point the SDK at the game's wall object and at the player the mouse stands for.</td></tr>
+      </tbody>
+    </table></div>
+<pre><code><span class="t">MooveoGameHooks</span>.PopupHost = () =&gt; hud.rootVisualElement;
+<span class="t">MooveoGameHooks</span>.BeforePopup = () =&gt; <span class="t">Time</span>.timeScale = <span class="s">0</span>;
+<span class="t">MooveoGameHooks</span>.PopupClosed = () =&gt; <span class="t">Time</span>.timeScale = <span class="s">1</span>;
+<span class="t">MooveoGameHooks</span>.ShowToast(<span class="s">"Saved"</span>, <span class="s">"Calibration stored"</span>, <span class="t">UIToast</span>.<span class="t">Kind</span>.Success);</code></pre>
+
+    <h2 id="editor">Editor tools</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Menu</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><em>Mooveo › Publish Game…</em></td><td>Builds the game and ships it to the Mooveo launcher in five steps (below).</td></tr>
+        <tr><td><em>Mooveo › Matériel…</em></td><td>Chooses the hardware profile; a build hook bakes it into the player.</td></tr>
+        <tr><td><em>Window › Mooveo › Check Dependencies</em></td><td>Checks and installs the packages the SDK needs.</td></tr>
+        <tr><td><code>Tools~/steamvr/Set-SteamVRProfile.ps1</code></td><td>Applies a profile's SteamVR settings on a venue machine without opening Unity.</td></tr>
+      </tbody>
+    </table></div>
+    <figure>
+      <div class="wall"><img src="img/09_editeur_materiel.png" alt="The Matériel de suivi editor window with Vive Trackers and PICO 4 Enterprise options." width="1080" height="258" loading="lazy"></div>
+      <figcaption><em>Mooveo › Matériel…</em>: the hardware used on this development machine, stored in EditorPrefs, never in the project.</figcaption>
+    </figure>
+    <p>At runtime the package also ships its operator UI: the calibration menu, the system status panel, an input debugger, a debug info overlay and a notification centre.</p>
+
+    <h2 id="publishing">Publishing a game</h2>
+    <p>The Game Publisher window takes a game from the editor to every venue's launcher without leaving Unity.</p>
+    <figure>
+      <div class="wall"><img src="img/14_schema_publication.png" alt="Game Publisher steps: connect, identity, declare, build Windows x64, package and publish; the backend stores the version and the launcher installs it." width="1800" height="880" loading="lazy"></div>
+      <figcaption>Five steps, one window.</figcaption>
+    </figure>
+    <figure>
+      <div class="wall"><img src="img/08_editeur_publisher.gif" alt="The Mooveo Publisher editor window, each step highlighted in turn; backend address, key and local paths are blurred." width="799" height="773" loading="lazy"></div>
+      <figcaption>The real window. Each section unlocks once the previous one is done.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><div><b>Connect.</b> Sign the editor in to the Mooveo backend. Credentials stay in the editor's local preferences, never in the project.</div></li>
+      <li><div><b>Identity.</b> Slug, display name and cover image.</div></li>
+      <li><div><b>Declare.</b> Registers the game in the catalogue the first time.</div></li>
+      <li><div><b>Build.</b> Windows x64 player build.</div></li>
+      <li><div><b>Package &amp; publish.</b> Zips the build, writes a manifest with a SHA-256 checksum for every file, uploads it and publishes it as the new version. Launchers pick it up from the manifest.</div></li>
+    </ol>
+
+    <h2 id="changelog">Version history</h2>
+    <div class="ver">
+      <b>1.4.0</b><div>Player positions module (<code>Mooveo.Positioning</code>) with 3D preview and ready-made screen. SteamVR now launches in IL2CPP builds.</div>
+      <b>1.3.0</b><div><code>TryProjectRay</code>, <code>LoadSaved</code> and <code>MooveoPlayArea</code>; device arrival and departure events; OpenVR pose publishing for headless setups.</div>
+      <b>1.2.1</b><div>Third-party software checks become opt-in through <code>MooveoSoftwareChecks.Enable</code>.</div>
+      <b>1.2.0</b><div>Hardware profiles, automatic SteamVR configuration, startup checks, repairs, notifications and <code>MooveoGameHooks</code>.</div>
+      <b>1.1.0</b><div>Admin mode, cursor rotation and size lock, clearer calibration errors, virtual mouse driver and toasts.</div>
+    </div>
+
+    <footer>Mooveo SDK · designed and built by Enzo Bossé at TKorp. This page documents the public API of version 1.4.0.</footer>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll("pre").forEach(pre => {
+  const b = document.createElement("button");
+  b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+  b.addEventListener("click", () => {
+    const text = pre.querySelector("code").innerText;
+    const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => {
+      const r = document.createRange(); r.selectNodeContents(pre.querySelector("code"));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+  });
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>
